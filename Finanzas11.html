@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Finanzas Taller + Familia</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { 
+    box-sizing: border-box; margin: 0; padding: 0; 
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input, select, textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  :root {
+    --verde: #1A6B47; --verde-claro: #E8F5EE; --verde-medio: #2E9468;
+    --azul: #1E3A5F; --azul-claro: #EAF0F8; --rojo: #C0392B;
+    --rojo-claro: #FDECEA; --naranja: #E67E22; --naranja-claro: #FEF5EC;
+    --gris-bg: #F7F8FA; --gris-borde: #E2E6EA; --texto: #1A1A2E;
+    --texto-suave: #6C757D; --blanco: #FFFFFF;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--gris-bg); color: var(--texto);
+    min-height: 100vh; min-height: 100dvh;
+    max-width: 480px; margin: 0 auto;
+    padding-bottom: 100px;
+  }
+  .header {
+    background: linear-gradient(135deg, #1E3A5F 0%, #1A6B47 100%);
+    color: white; padding: 20px 16px 28px;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .header h1 { font-size: 18px; font-weight: 700; }
+  .mes-badge {
+    background: rgba(255,255,255,0.18); border-radius: 20px; padding: 4px 12px;
+    font-size: 12px; font-weight: 600;
+  }
+  .header-subtitle { font-size: 12px; opacity: 0.75; margin-bottom: 16px; }
+  .balance-cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .balance-card {
+    background: rgba(255,255,255,0.12); border-radius: 12px; padding: 10px 8px;
+    text-align: center;
+  }
+  .balance-card.mano-obra { border-top: 2px solid #A3FFCF; }
+  .balance-card.taller { border-top: 2px solid #FFD966; }
+  .balance-card.familia { border-top: 2px solid #7FB3F5; }
+  .balance-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.8; margin-bottom: 4px; }
+  .balance-monto { font-size: 15px; font-weight: 800; }
+  .balance-monto.negativo { color: #FFB3B3; }
+  .balance-monto.positivo { color: #A3FFCF; }
+  .balance-monto.neutro { color: white; }
+  .mano-obra-detalle { display: flex; justify-content: space-between; font-size: 10px; margin-top: 2px; opacity: 0.85; }
+
+  .tabs {
+    display: flex; background: white; border-bottom: 1px solid #E2E6EA;
+    position: sticky; top: 0; z-index: 99;
+  }
+  .tab {
+    flex: 1; padding: 12px 4px; text-align: center; font-size: 12px; font-weight: 600;
+    color: #6C757D; cursor: pointer; border-bottom: 2px solid transparent;
+    transition: all 0.2s; background: white;
+  }
+  .tab.activo { color: #1A6B47; border-bottom-color: #1A6B47; }
+  .tab span { font-size: 16px; display: block; margin-bottom: 2px; pointer-events: none; }
+
+  .contenido { padding: 16px; }
+  .seccion { display: none; }
+  .seccion.activa { display: block; }
+
+  .card {
+    background: white; border-radius: 16px; padding: 16px; margin-bottom: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  .card-titulo {
+    font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    color: #6C757D; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .form-row { margin-bottom: 10px; }
+  .form-row label { font-size: 12px; color: #6C757D; display: block; margin-bottom: 4px; font-weight: 600; }
+  .form-row input, .form-row select, .form-row textarea {
+    width: 100%; padding: 10px 12px; border: 1.5px solid #E2E6EA; border-radius: 10px;
+    font-size: 15px; font-family: inherit; color: #1A1A2E; background: #F7F8FA;
+    -webkit-appearance: none; transition: border-color 0.2s;
+  }
+  .form-row input:focus, .form-row select:focus { outline: none; border-color: #1A6B47; background: white; }
+  .form-row textarea { resize: none; height: 70px; }
+
+  .tipo-selector, .ambito-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .tipo-btn, .ambito-btn {
+    padding: 10px; border-radius: 10px; border: 2px solid #E2E6EA; text-align: center;
+    cursor: pointer; font-size: 13px; font-weight: 600; background: #F7F8FA; transition: all 0.2s;
+  }
+  .tipo-btn.ingreso.sel { background: #E8F5EE; border-color: #1A6B47; color: #1A6B47; }
+  .tipo-btn.gasto.sel { background: #FDECEA; border-color: #C0392B; color: #C0392B; }
+  .ambito-btn.taller.sel { background: #FFF4D6; border-color: #E6A800; color: #B8860B; }
+  .ambito-btn.familia.sel { background: #EAF0F8; border-color: #1E3A5F; color: #1E3A5F; }
+
+  .btn-guardar {
+    width: 100%; padding: 14px; background: linear-gradient(135deg, #1A6B47, #2E9468);
+    color: white; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 4px;
+  }
+  .btn-cancelar {
+    width: 100%; padding: 12px; background: #F7F8FA; color: #6C757D;
+    border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 8px;
+  }
+
+  .movimiento-item {
+    display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid #E2E6EA; gap: 12px;
+  }
+  .movimiento-item:last-child { border-bottom: none; }
+  .mov-icono {
+    width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; 
+    justify-content: center; font-size: 18px; flex-shrink: 0;
+  }
+  .mov-info { flex: 1; min-width: 0; }
+  .mov-concepto { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mov-meta { font-size: 11px; color: #6C757D; margin-top: 2px; }
+  .mov-badge {
+    font-size: 9px; padding: 2px 6px; border-radius: 6px; font-weight: 700; text-transform: uppercase; margin-left: 6px;
+  }
+  .badge-taller { background: #FFF4D6; color: #B8860B; }
+  .badge-familia { background: #EAF0F8; color: #1E3A5F; }
+  .mov-monto { font-size: 15px; font-weight: 800; }
+  .mov-monto.ingreso { color: #1A6B47; }
+  .mov-monto.gasto { color: #C0392B; }
+  .mov-eliminar { 
+    font-size: 18px; cursor: pointer; color: #E2E6EA; padding: 12px 8px; 
+    min-width: 44px; text-align: center;
+  }
+  .mov-eliminar:active { color: #C0392B; }
+
+  .resumen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .resumen-item {
+    background: white; border-radius: 12px; padding: 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); text-align: center;
+  }
+  .resumen-item.taller { border-top: 3px solid #E6A800; }
+  .resumen-item.mano-obra { border-top: 3px solid #1A6B47; }
+  .resumen-item.familia { border-top: 3px solid #1E3A5F; }
+  .resumen-etiqueta { font-size: 10px; color: #6C757D; font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
+  .resumen-valor { font-size: 20px; font-weight: 800; }
+  .resumen-valor.positivo { color: #1A6B47; }
+  .resumen-valor.negativo { color: #C0392B; }
+
+  .presupuesto-item { margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  .presupuesto-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .presupuesto-nombre { font-size: 13px; font-weight: 600; }
+  .presupuesto-montos { font-size: 12px; color: #6C757D; }
+  .presupuesto-barra-bg { height: 8px; background: #E2E6EA; border-radius: 4px; overflow: hidden; flex: 1; }
+  .presupuesto-barra { height: 100%; border-radius: 4px; transition: width 0.3s ease; }
+  .presupuesto-barra.ok { background: #1A6B47; }
+  .presupuesto-barra.alerta { background: #E67E22; }
+  .presupuesto-barra.excedido { background: #C0392B; }
+  .presupuesto-porcentaje { font-size: 11px; margin-top: 4px; color: #6C757D; }
+
+  .presupuesto-editor { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .pres-campo label { font-size: 11px; color: #6C757D; font-weight: 600; margin-bottom: 3px; display: block; }
+  .pres-campo input {
+    width: 100%; padding: 8px 10px; border: 1.5px solid #E2E6EA; border-radius: 8px;
+    font-size: 13px; background: #F7F8FA;
+  }
+
+  .contador-repuestos, .salario-control {
+    background: #FFF4D6; border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    border: 1.5px solid #E6A800;
+  }
+  .salario-control { background: #EAF0F8; border-color: #1E3A5F; }
+  .contador-repuestos .titulo-contador, .salario-control .titulo-contador {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+  }
+  .contador-repuestos .titulo-contador { color: #B8860B; }
+  .salario-control .titulo-contador { color: #1E3A5F; }
+  .contador-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+  }
+  .contador-item {
+    text-align: center; background: white; border-radius: 10px; padding: 10px 6px;
+  }
+  .contador-item .contador-valor { font-size: 16px; font-weight: 800; }
+  .contador-item .contador-label { font-size: 9px; color: #6C757D; margin-top: 2px; text-transform: uppercase; }
+  .contador-valor.ganancia { color: #1A6B47; }
+  .contador-valor.perdida { color: #C0392B; }
+  .contador-valor.neutro { color: #1E3A5F; }
+
+  .alerta-card { padding: 12px 14px; border-radius: 12px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; }
+  .alerta-card.ok { background: #E8F5EE; }
+  .alerta-card.atencion { background: #FEF5EC; }
+  .alerta-card.peligro { background: #FDECEA; }
+  .alerta-icono { font-size: 20px; flex-shrink: 0; }
+  .alerta-texto { font-size: 13px; }
+  .alerta-titulo { font-weight: 700; margin-bottom: 2px; }
+
+  .vacio { text-align: center; padding: 40px 0; color: #6C757D; }
+  .vacio-icono { font-size: 48px; margin-bottom: 8px; }
+  .vacio-texto { font-size: 14px; }
+
+  .filtros { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .filtro-btn {
+    padding: 8px 14px; border-radius: 20px; border: 1.5px solid #E2E6EA;
+    font-size: 12px; font-weight: 600; cursor: pointer; background: white; color: #6C757D;
+  }
+  .filtro-btn.activo { background: #1A6B47; border-color: #1A6B47; color: white; }
+
+  .mes-selector { display: flex; align-items: center; gap: 10px; justify-content: center; margin-bottom: 16px; }
+  .mes-nav {
+    width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid #E2E6EA;
+    background: white; font-size: 20px; cursor: pointer; display: flex; 
+    align-items: center; justify-content: center; font-weight: 700;
+  }
+  .mes-actual { font-size: 14px; font-weight: 700; min-width: 120px; text-align: center; }
+
+  #modal-overlay {
+    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); z-index: 200; 
+    align-items: flex-end; justify-content: center;
+  }
+  #modal-overlay.visible { display: flex; }
+  #modal-contenido {
+    background: white; border-radius: 20px 20px 0 0; padding: 20px 16px 34px;
+    width: 100%; max-width: 480px; max-height: 85vh; max-height: 85dvh;
+    overflow-y: auto; overflow-x: hidden;
+  }
+  .modal-handle { width: 40px; height: 4px; background: #E2E6EA; border-radius: 2px; margin: 0 auto 16px; }
+  .modal-titulo { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+
+  .fab {
+    position: fixed; bottom: 24px; right: 20px; width: 60px; height: 60px;
+    background: #1A6B47; border-radius: 18px; display: flex; align-items: center; 
+    justify-content: center; font-size: 32px; color: white; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(26,107,71,0.4); z-index: 150;
+    border: none;
+  }
+  .fab:active { transform: scale(0.93); background: #2E9468; }
+
+  .tabla-semanal { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .tabla-semanal th { background: #F7F8FA; padding: 6px 4px; font-weight: 600; color: #6C757D; text-align: center; }
+  .tabla-semanal td { padding: 6px 4px; text-align: center; border-bottom: 1px solid #E2E6EA; }
+  .tabla-semanal .hoy { background: #E8F5EE; font-weight: 700; }
+  .btn-pagar {
+    background: #1E3A5F; color: white; border: none; border-radius: 8px; padding: 6px 12px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+
+  .grafico-contenedor { width: 100%; margin-top: 8px; }
+  .gauge-item { display: flex; flex-direction: column; align-items: center; margin-bottom: 12px; }
+  .gauge-canvas { width: 80px; height: 80px; }
+  .chart-container { position: relative; width: 100%; max-height: 250px; margin: 0 auto; }
+  .chart-container canvas { max-height: 200px; }
+
+  /* NUEVO: estilos para las tarjetas de resumen agrupadas */
+  .resumen-grupo { margin-bottom: 8px; }
+  .resumen-fila { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 14px; }
+  .resumen-fila.total { font-weight: 800; font-size: 16px; border-top: 1px solid #E2E6EA; padding-top: 10px; margin-top: 4px; }
+  .resumen-etiqueta-fila { color: #6C757D; }
+  .resumen-valor-fila { font-weight: 600; }
+  .resumen-valor-fila.verde { color: #1A6B47; }
+  .resumen-valor-fila.rojo { color: #C0392B; }
+  .resumen-valor-fila.azul { color: #1E3A5F; font-weight: 800; }
+  .resumen-sub { font-size: 12px; color: #6C757D; margin-left: 12px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <h1>🏭 Taller + 👪 Familia</h1>
+    <span class="mes-badge" id="header-mes">Cargando...</span>
+  </div>
+  <p class="header-subtitle">4 personas · 1 empleado</p>
+  <div class="balance-cards">
+    <div class="balance-card mano-obra">
+      <div class="balance-label">💪 Mano de obra</div>
+      <div class="balance-monto neutro" id="saldo-mano-obra">₡0</div>
+      <div class="mano-obra-detalle" id="mano-obra-detalle">
+        <span>Sem: ₡0</span><span>Mes: ₡0</span>
+      </div>
+    </div>
+    <div class="balance-card taller">
+      <div class="balance-label">🏭 Taller</div>
+      <div class="balance-monto" id="saldo-taller">₡0</div>
+    </div>
+    <div class="balance-card familia">
+      <div class="balance-label">👪 Familia</div>
+      <div class="balance-monto" id="saldo-familia">₡0</div>
+    </div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab activo" data-tab="movimientos"><span>📋</span>Movimientos</div>
+  <div class="tab" data-tab="presupuesto"><span>🎯</span>Presupuesto</div>
+  <div class="tab" data-tab="resumen"><span>📊</span>Resumen</div>
+</div>
+
+<div class="contenido">
+  <div class="seccion activa" id="sec-movimientos">
+    <!-- igual que antes -->
+    <div class="mes-selector">
+      <button class="mes-nav" id="btn-mes-ant">‹</button>
+      <span class="mes-actual" id="mes-label">Cargando...</span>
+      <button class="mes-nav" id="btn-mes-sig">›</button>
+    </div>
+    <div class="filtros">
+      <button class="filtro-btn activo" data-filtro="todos">Todos</button>
+      <button class="filtro-btn" data-filtro="taller">🏭 Taller</button>
+      <button class="filtro-btn" data-filtro="familia">👪 Familia</button>
+      <button class="filtro-btn" data-filtro="ingresos">📈 Ingresos</button>
+      <button class="filtro-btn" data-filtro="gastos">📉 Gastos</button>
+    </div>
+    <div class="card">
+      <div id="lista-movimientos">
+        <div class="vacio"><div class="vacio-icono">📝</div><div class="vacio-texto">Cargando...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="seccion" id="sec-presupuesto">
+    <!-- igual que antes -->
+    <div class="salario-control" id="salario-control">
+      <div class="titulo-contador">💵 Control de Salario Semanal</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <label style="font-size:12px;color:#1E3A5F;font-weight:600">Salario semanal:</label>
+        <input type="number" id="salario-semananal" placeholder="0" inputmode="decimal" min="0" step="0.01"
+               style="width:90px;padding:6px 8px;border:1.5px solid #1E3A5F;border-radius:8px;font-size:14px;font-weight:700;text-align:center;background:white">
+        <button id="btn-guardar-salario" style="padding:6px 12px;background:#1E3A5F;color:white;border:none;border-radius:8px;font-size:12px;font-weight:600">Guardar</button>
+        <button id="btn-pagar-salario" class="btn-pagar">💰 Pagar</button>
+      </div>
+      <div class="contador-grid">
+        <div class="contador-item">
+          <div class="contador-valor neutro" id="cont-mano-obra">₡0</div>
+          <div class="contador-label">Mano de obra</div>
+        </div>
+        <div class="contador-item">
+          <div class="contador-valor ganancia" id="cont-salario-recibido">₡0</div>
+          <div class="contador-label">Salarios recibidos</div>
+        </div>
+        <div class="contador-item">
+          <div class="contador-valor" id="cont-diferencia-salario">₡0</div>
+          <div class="contador-label">Objetivo - Recibido</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:13px;color:#1E3A5F;font-weight:600">
+        <span>👪 Gastos familiares:</span>
+        <span id="cont-gastos-familiares">₡0</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:13px;font-weight:600">
+        <span>💰 Ahorro familiar:</span>
+        <span id="cont-ahorro-familiar" style="color:#1A6B47">₡0</span>
+      </div>
+    </div>
+
+    <div class="contador-repuestos" id="contador-repuestos">
+      <div class="titulo-contador">⚙️ Balance de Repuestos</div>
+      <div class="contador-grid">
+        <div class="contador-item">
+          <div class="contador-valor perdida" id="cont-compra">₡0</div>
+          <div class="contador-label">Compra repuestos</div>
+        </div>
+        <div class="contador-item">
+          <div class="contador-valor ganancia" id="cont-venta">₡0</div>
+          <div class="contador-label">Venta repuestos</div>
+        </div>
+        <div class="contador-item">
+          <div class="contador-valor neutro" id="cont-libre">₡0</div>
+          <div class="contador-label">Margen libre</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-titulo">
+        🎯 Límites de gasto mensual 
+        <span style="font-size:12px;color:#1A6B47;cursor:pointer;font-weight:700" id="btn-editar-pres">Editar</span>
+      </div>
+      <div id="editor-presupuesto" style="display:none">
+        <div class="presupuesto-editor" id="inputs-presupuesto"></div>
+        <button class="btn-guardar" style="margin-bottom:12px" id="btn-guardar-pres">Guardar límites</button>
+      </div>
+      <div id="barras-presupuesto"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-titulo">💡 Consejos del contador</div>
+      <div style="font-size:13px;color:#6C757D;line-height:1.6">
+        <p style="margin-bottom:8px">✔️ <strong>Taller:</strong> 50% materiales, 30% operación, 20% reserva.</p>
+        <p style="margin-bottom:8px">✔️ <strong>Familia:</strong> máximo 70% del salario, ahorrar 30%.</p>
+        <p>✔️ <strong>Ingresos irregulares:</strong> guardar 40% en meses buenos.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="seccion" id="sec-resumen">
+    <div class="mes-selector">
+      <button class="mes-nav" id="btn-mes-ant2">‹</button>
+      <span class="mes-actual" id="mes-label2">Cargando...</span>
+      <button class="mes-nav" id="btn-mes-sig2">›</button>
+    </div>
+
+    <!-- NUEVA ESTRUCTURA DE RESUMEN AGRUPADO -->
+    <div class="card" id="card-taller-resumen">
+      <div class="card-titulo">🏭 Taller</div>
+      <div id="taller-detalle"></div>
+    </div>
+
+    <div class="card" id="card-familia-resumen">
+      <div class="card-titulo">👪 Familia</div>
+      <div id="familia-detalle"></div>
+    </div>
+
+    <div class="card" id="card-balance-general">
+      <div class="card-titulo">📊 Balance General del Mes</div>
+      <div id="balance-general-detalle"></div>
+    </div>
+
+    <!-- Tabla semanal y gráficos (se mantienen) -->
+    <div class="card">
+      <div class="card-titulo">🗓️ Desglose Semanal (lun - dom)</div>
+      <div id="tabla-semanal-contenedor"></div>
+      <div class="grafico-contenedor chart-container" style="margin-top:12px">
+        <canvas id="graficoBarrasSemanal"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-titulo">🍩 Distribución de Gastos</div>
+      <div class="chart-container" style="max-height:220px">
+        <canvas id="graficoDonaGastos"></canvas>
+      </div>
+      <div id="distribucion-gastos" style="margin-top:8px; font-size:12px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-titulo">📈 Evolución (6 meses)</div>
+      <div class="chart-container">
+        <canvas id="graficoLineasEvolucion"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-titulo">Alertas</div>
+      <div id="alertas-container"></div>
+    </div>
+  </div>
+</div>
+
+<button class="fab" id="fab-agregar">+</button>
+
+<div id="modal-overlay">
+  <div id="modal-contenido">
+    <div class="modal-handle"></div>
+    <div class="modal-titulo">Nuevo movimiento</div>
+    
+    <div class="tipo-selector" id="tipo-selector">
+      <button class="tipo-btn ingreso sel" data-tipo="ingreso">📈 Ingreso</button>
+      <button class="tipo-btn gasto" data-tipo="gasto">📉 Gasto</button>
+    </div>
+    <div class="ambito-selector" id="ambito-selector">
+      <button class="ambito-btn taller sel" data-ambito="taller">🏭 Taller</button>
+      <button class="ambito-btn familia" data-ambito="familia">👪 Familia</button>
+    </div>
+
+    <div class="form-row"><label>1. Categoría</label><select id="input-categoria"><option value="">Selecciona...</option></select></div>
+    <div class="form-row"><label>2. Monto</label><input type="number" id="input-monto" placeholder="0.00" inputmode="decimal" min="0" step="0.01" style="font-size:20px;font-weight:700;text-align:center"></div>
+    <div style="text-align:center;font-size:24px;color:#6C757D;margin-bottom:10px">₡</div>
+    <div class="form-row"><label>3. Concepto</label><input type="text" id="input-concepto" placeholder="Ej: Venta de repuestos, Pago semanal..."></div>
+    <div class="form-row"><label>4. Fecha</label><input type="date" id="input-fecha"></div>
+    <div class="form-row"><label>5. Nota (opcional)</label><textarea id="input-nota" placeholder="Detalles adicionales..."></textarea></div>
+    
+    <button class="btn-guardar" id="btn-guardar-mov">✓ Guardar</button>
+    <button class="btn-cancelar" id="btn-cancelar-modal">Cancelar</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
+
+  function initApp() {
+    const STORAGE_CONFIG = 'finanzas_config_v5';
+    let binId = null, masterKey = null, useCloud = false;
+    let salarioSemanal = 0;
+    let chartInstances = {};
+
+    function cargarConfigLocal() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(STORAGE_CONFIG));
+        if (cfg && cfg.binId && cfg.masterKey) {
+          binId = cfg.binId; masterKey = cfg.masterKey; useCloud = true;
+          return true;
+        }
+      } catch(e) {}
+      return false;
+    }
+    function guardarConfigLocal(bid, key) {
+      localStorage.setItem(STORAGE_CONFIG, JSON.stringify({ binId: bid, masterKey: key }));
+      binId = bid; masterKey = key; useCloud = true;
+    }
+    function solicitarConfigUsuario() {
+      const bid = prompt('Para sincronizar entre dispositivos, pega el Bin ID de JSONBin:\n(Si cancelas, se usará solo este teléfono)');
+      if (!bid) return false;
+      const key = prompt('Ahora pega la X-Master-Key:');
+      if (!key) return false;
+      guardarConfigLocal(bid.trim(), key.trim());
+      return true;
+    }
+
+    const CATS = {
+      taller: {
+        ingreso: ['Venta de repuestos','Mano de obra','Otro ingreso taller'],
+        gasto: ['Compra de repuestos','Otro gasto taller']
+      },
+      familia: {
+        ingreso: ['Salario semanal'],
+        gasto: ['Compra del super','Alimentación','Luz/agua/gas','Transporte','Salud','Ropa','Entretenimiento','Ahorro','Otro gasto familiar']
+      }
+    };
+    const ICONOS = {
+      'Venta de repuestos':'⚙️','Mano de obra':'💪','Otro ingreso taller':'💰',
+      'Compra de repuestos':'🧱','Otro gasto taller':'🏭',
+      'Salario semanal':'💵',
+      'Compra del super':'🛒','Alimentación':'🍎','Luz/agua/gas':'💡',
+      'Transporte':'🚗','Salud':'🏥','Ropa':'👕','Entretenimiento':'🎬',
+      'Ahorro':'🐷','Otro gasto familiar':'📋'
+    };
+
+    let movimientos = [];
+    let presupuestos = {
+      'Compra de repuestos': 500,
+      'Compra del super': 400,
+      'Alimentación': 300,
+      'Luz/agua/gas': 150,
+      'Transporte': 200
+    };
+    let mesActual = new Date().getMonth();
+    let añoActual = new Date().getFullYear();
+    let filtroActivo = 'todos';
+    let tipoActual = 'ingreso';
+    let ambitoActual = 'taller';
+    let editorPresupuestoVisible = false;
+    let datosCargados = false;
+
+    // --- sincronización (sin cambios) ---
+    async function cargarDeNube() {
+      if (!useCloud) return false;
+      try {
+        const resp = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`, {
+          headers: { 'X-Master-Key': masterKey }
+        });
+        if (!resp.ok) throw new Error('Error al cargar');
+        const json = await resp.json();
+        const data = json.record;
+        if (data.movimientos) movimientos = data.movimientos;
+        if (data.presupuestos) presupuestos = data.presupuestos;
+        if (typeof data.salarioSemanal === 'number') salarioSemanal = data.salarioSemanal;
+        return true;
+      } catch(e) {
+        alert('No se pudo cargar desde la nube. Usando datos locales.');
+        return false;
+      }
+    }
+
+    async function guardarEnNube() {
+      if (!useCloud) return false;
+      try {
+        const body = { movimientos, presupuestos, salarioSemanal };
+        const resp = await fetch(`https://api.jsonbin.io/v3/b/${binId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'X-Master-Key': masterKey },
+          body: JSON.stringify(body)
+        });
+        if (!resp.ok) throw new Error('Error al guardar');
+        return true;
+      } catch(e) {
+        alert('No se pudo guardar en la nube. Cambios guardados solo aquí.');
+        return false;
+      }
+    }
+
+    function guardarLocal() {
+      localStorage.setItem('finanzas_data_local', JSON.stringify({ movimientos, presupuestos, salarioSemanal }));
+    }
+    function cargarLocal() {
+      const data = localStorage.getItem('finanzas_data_local');
+      if (data) {
+        const p = JSON.parse(data);
+        movimientos = p.movimientos || [];
+        presupuestos = p.presupuestos || presupuestos;
+        salarioSemanal = p.salarioSemanal || 0;
+      }
+    }
+
+    async function inicializarDatos() {
+      if (!cargarConfigLocal()) {
+        if (confirm('¿Quieres sincronizar datos entre varios dispositivos?\n(Necesitas un Bin ID de JSONBin.io)')) {
+          if (!solicitarConfigUsuario()) useCloud = false;
+        } else {
+          useCloud = false;
+        }
+      }
+      if (useCloud) {
+        const ok = await cargarDeNube();
+        if (!ok) useCloud = false;
+      }
+      if (!useCloud) cargarLocal();
+      document.getElementById('salario-semananal').value = salarioSemanal || '';
+      datosCargados = true;
+      actualizarMeses();
+      actualizarCats();
+      renderTodo();
+    }
+
+    async function guardarDatos() {
+      guardarLocal();
+      if (useCloud) await guardarEnNube();
+    }
+
+    function formatearMonto(n) { 
+      return '₡' + Number(n).toLocaleString('es', {minimumFractionDigits:2, maximumFractionDigits:2}); 
+    }
+    function claveMes(a, m) { return a + '-' + String(m+1).padStart(2,'0'); }
+    function mesNombre(m) { return ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][m]; }
+    function actualizarMeses() {
+      const txt = mesNombre(mesActual) + ' ' + añoActual;
+      setText('mes-label', txt);
+      setText('mes-label2', txt);
+      setText('header-mes', mesNombre(mesActual).slice(0,3) + ' ' + añoActual);
+    }
+    function setText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
+    function cambiarMes(delta) {
+      let nuevo = mesActual + delta;
+      if (nuevo < 0) { añoActual--; nuevo = 11; }
+      else if (nuevo > 11) { añoActual++; nuevo = 0; }
+      mesActual = nuevo;
+      actualizarMeses();
+      renderTodo();
+    }
+    function setFiltro(tipo, btn) {
+      filtroActivo = tipo;
+      document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('activo'));
+      btn.classList.add('activo');
+      renderMovimientos();
+    }
+    function cambiarTab(tab) {
+      document.querySelectorAll('.seccion').forEach(s => s.classList.remove('activa'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('activo'));
+      const sec = document.getElementById('sec-'+tab);
+      if (sec) sec.classList.add('activa');
+      document.querySelectorAll('.tab').forEach(t => { if (t.dataset.tab === tab) t.classList.add('activo'); });
+      renderTodo();
+    }
+
+    // --- modal ---
+    function abrirModal() {
+      document.getElementById('modal-overlay').classList.add('visible');
+      selTipo('ingreso');
+      selAmbito('taller');
+      document.getElementById('input-concepto').value = '';
+      document.getElementById('input-monto').value = '';
+      document.getElementById('input-nota').value = '';
+      document.getElementById('input-fecha').value = new Date().toISOString().slice(0,10);
+      actualizarCats();
+    }
+    function cerrarModal() { document.getElementById('modal-overlay').classList.remove('visible'); }
+    function selTipo(t) {
+      if (ambitoActual === 'familia' && t === 'ingreso' && CATS.familia.ingreso.length === 0) t = 'gasto';
+      tipoActual = t;
+      document.querySelectorAll('#tipo-selector .tipo-btn').forEach(b => {
+        if (ambitoActual === 'familia' && b.dataset.tipo === 'ingreso' && CATS.familia.ingreso.length === 0) {
+          b.classList.remove('sel'); b.classList.add('disabled');
+        } else {
+          b.classList.remove('disabled');
+          b.classList.toggle('sel', b.dataset.tipo === t);
+        }
+      });
+      actualizarCats();
+    }
+    function selAmbito(a) {
+      ambitoActual = a;
+      document.querySelectorAll('#ambito-selector .ambito-btn').forEach(b => {
+        b.classList.toggle('sel', b.dataset.ambito === a);
+      });
+      if (a === 'familia' && CATS.familia.ingreso.length === 0) {
+        selTipo('gasto');
+      }
+      actualizarCats();
+    }
+    function actualizarCats() {
+      const sel = document.getElementById('input-categoria');
+      if (!sel) return;
+      sel.innerHTML = '<option value="">Selecciona...</option>';
+      const cats = CATS[ambitoActual][tipoActual] || [];
+      cats.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = (ICONOS[cat] || '📌') + ' ' + cat;
+        sel.appendChild(opt);
+      });
+    }
+
+    async function guardarMovimiento() {
+      const concepto = document.getElementById('input-concepto').value.trim();
+      const monto = parseFloat(document.getElementById('input-monto').value);
+      const categoria = document.getElementById('input-categoria').value;
+      const fecha = document.getElementById('input-fecha').value || new Date().toISOString().slice(0,10);
+      const nota = document.getElementById('input-nota').value.trim();
+      if (!concepto || isNaN(monto) || monto <= 0 || !categoria) {
+        alert('Completa categoría, monto y concepto.');
+        return;
+      }
+      movimientos.push({
+        id: Date.now(),
+        tipo: tipoActual,
+        ambito: ambitoActual,
+        concepto, monto, categoria, fecha, nota
+      });
+      await guardarDatos();
+      cerrarModal();
+      renderTodo();
+    }
+
+    async function eliminarMovimiento(id) {
+      if (confirm('¿Eliminar movimiento?')) {
+        movimientos = movimientos.filter(m => m.id !== id);
+        await guardarDatos();
+        renderTodo();
+      }
+    }
+
+    async function pagarSalario() {
+      if (salarioSemanal <= 0) { alert('Define un salario semanal mayor a cero.'); return; }
+      if (!confirm(`¿Registrar pago de salario semanal por ${formatearMonto(salarioSemanal)}?`)) return;
+      movimientos.push({
+        id: Date.now(), tipo: 'ingreso', ambito: 'familia',
+        concepto: 'Pago salario semanal', monto: salarioSemanal,
+        categoria: 'Salario semanal', fecha: new Date().toISOString().slice(0,10), nota: ''
+      });
+      await guardarDatos();
+      renderTodo();
+    }
+
+    // renderizados (sin cambios)...
+    function renderMovimientos() {
+      const cont = document.getElementById('lista-movimientos');
+      if (!cont) return;
+      const clave = claveMes(añoActual, mesActual);
+      let filtrados = movimientos.filter(m => m.fecha.startsWith(clave));
+      if (filtroActivo === 'taller') filtrados = filtrados.filter(m => m.ambito === 'taller');
+      else if (filtroActivo === 'familia') filtrados = filtrados.filter(m => m.ambito === 'familia');
+      else if (filtroActivo === 'ingresos') filtrados = filtrados.filter(m => m.tipo === 'ingreso');
+      else if (filtroActivo === 'gastos') filtrados = filtrados.filter(m => m.tipo === 'gasto');
+      if (!filtrados.length) {
+        cont.innerHTML = '<div class="vacio"><div class="vacio-icono">📝</div><div class="vacio-texto">Sin movimientos este mes</div></div>';
+        return;
+      }
+      cont.innerHTML = '';
+      filtrados.forEach(m => {
+        const icono = ICONOS[m.categoria] || '📌';
+        const claseMonto = m.tipo === 'ingreso' ? 'ingreso' : 'gasto';
+        const signo = m.tipo === 'ingreso' ? '+' : '-';
+        const badge = m.ambito === 'taller' ? 'badge-taller' : 'badge-familia';
+        const txtAmbito = m.ambito === 'taller' ? 'Taller' : 'Familia';
+        const div = document.createElement('div');
+        div.className = 'movimiento-item';
+        div.innerHTML = `
+          <div class="mov-icono">${icono}</div>
+          <div class="mov-info">
+            <div class="mov-concepto">${m.concepto}<span class="mov-badge ${badge}">${txtAmbito}</span></div>
+            <div class="mov-meta">${m.categoria} · ${m.fecha.slice(5)}</div>
+          </div>
+          <div class="mov-monto ${claseMonto}">${signo}${formatearMonto(m.monto)}</div>
+          <div class="mov-eliminar">🗑️</div>`;
+        div.querySelector('.mov-eliminar').addEventListener('click', (e) => {
+          e.stopPropagation();
+          eliminarMovimiento(m.id);
+        });
+        cont.appendChild(div);
+      });
+    }
+
+    function obtenerSemanaActual() {
+      const hoy = new Date();
+      const dia = hoy.getDay();
+      const lunes = new Date(hoy);
+      lunes.setDate(hoy.getDate() - (dia === 0 ? 6 : dia - 1));
+      lunes.setHours(0,0,0,0);
+      const dias = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(lunes);
+        d.setDate(lunes.getDate() + i);
+        dias.push(d);
+      }
+      return dias;
+    }
+
+    function renderTablaSemanal() {
+      const cont = document.getElementById('tabla-semanal-contenedor');
+      if (!cont) return;
+      const semana = obtenerSemanaActual();
+      const hoyStr = new Date().toISOString().slice(0,10);
+      const diasSemana = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+      let html = '<table class="tabla-semanal"><thead><tr><th></th>';
+      diasSemana.forEach(d => html += `<th>${d}</th>`);
+      html += '</tr></thead><tbody>';
+      ['Ingresos','Gastos','Balance'].forEach((fila, idx) => {
+        html += `<tr><td style="text-align:left;font-weight:600">${fila}</td>`;
+        semana.forEach(d => {
+          const fechaStr = d.toISOString().slice(0,10);
+          let total = 0;
+          if (idx === 0) total = movimientos.filter(m => m.fecha === fechaStr && m.tipo === 'ingreso').reduce((s,m) => s+m.monto, 0);
+          else if (idx === 1) total = movimientos.filter(m => m.fecha === fechaStr && m.tipo === 'gasto').reduce((s,m) => s+m.monto, 0);
+          else {
+            const ing = movimientos.filter(m => m.fecha === fechaStr && m.tipo === 'ingreso').reduce((s,m) => s+m.monto, 0);
+            const gas = movimientos.filter(m => m.fecha === fechaStr && m.tipo === 'gasto').reduce((s,m) => s+m.monto, 0);
+            total = ing - gas;
+          }
+          const cls = fechaStr === hoyStr ? 'hoy' : '';
+          html += `<td class="${cls}">${total ? formatearMonto(total) : '-'}</td>`;
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      cont.innerHTML = html;
+    }
+
+    // gráficos (sin cambios)...
+    function destruirGrafico(id) {
+      if (chartInstances[id]) {
+        chartInstances[id].destroy();
+        delete chartInstances[id];
+      }
+    }
+    function graficoBarrasSemanal() {
+      destruirGrafico('barrasSemanal');
+      const ctx = document.getElementById('graficoBarrasSemanal');
+      if (!ctx) return;
+      const semana = obtenerSemanaActual();
+      const labels = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+      const ingresos = semana.map(d => movimientos.filter(m => m.fecha === d.toISOString().slice(0,10) && m.tipo === 'ingreso').reduce((s,m) => s+m.monto, 0));
+      const gastos = semana.map(d => movimientos.filter(m => m.fecha === d.toISOString().slice(0,10) && m.tipo === 'gasto').reduce((s,m) => s+m.monto, 0));
+      chartInstances['barrasSemanal'] = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Ingresos', data: ingresos, backgroundColor: '#1A6B47' },
+            { label: 'Gastos', data: gastos, backgroundColor: '#C0392B' }
+          ]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+    function graficoDonaGastos() {
+      destruirGrafico('donaGastos');
+      const ctx = document.getElementById('graficoDonaGastos');
+      if (!ctx) return;
+      const clave = claveMes(añoActual, mesActual);
+      const gastos = movimientos.filter(m => m.fecha.startsWith(clave) && m.tipo === 'gasto');
+      const porCat = {};
+      gastos.forEach(m => porCat[m.categoria] = (porCat[m.categoria]||0) + m.monto);
+      const labels = Object.keys(porCat);
+      const data = Object.values(porCat);
+      const colores = ['#1A6B47','#C0392B','#E67E22','#1E3A5F','#7FB3F5','#FFD966','#B8860B','#6C757D','#A3FFCF','#FDECEA'];
+      chartInstances['donaGastos'] = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{ data, backgroundColor: colores.slice(0, labels.length) }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+    function graficoLineasEvolucion() {
+      destruirGrafico('lineasEvolucion');
+      const ctx = document.getElementById('graficoLineasEvolucion');
+      if (!ctx) return;
+      const labels = [], manoObraData = [], ahorroData = [];
+      for (let i = 5; i >= 0; i--) {
+        const fecha = new Date(añoActual, mesActual - i, 1);
+        const a = fecha.getFullYear(), m = fecha.getMonth();
+        const clave = claveMes(a, m);
+        const mano = movimientos.filter(m => m.fecha.startsWith(clave) && m.tipo === 'ingreso' && m.categoria === 'Mano de obra').reduce((s,m) => s+m.monto, 0);
+        const salarios = movimientos.filter(m => m.fecha.startsWith(clave) && m.tipo === 'ingreso' && m.categoria === 'Salario semanal').reduce((s,m) => s+m.monto, 0);
+        const gastosFam = movimientos.filter(m => m.fecha.startsWith(clave) && m.tipo === 'gasto' && m.ambito === 'familia').reduce((s,m) => s+m.monto, 0);
+        labels.push(mesNombre(m).slice(0,3) + ' ' + a);
+        manoObraData.push(mano);
+        ahorroData.push(salarios - gastosFam);
+      }
+      chartInstances['lineasEvolucion'] = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Mano de obra', data: manoObraData, borderColor: '#1A6B47', tension: 0.3, fill: false },
+            { label: 'Ahorro familiar', data: ahorroData, borderColor: '#1E3A5F', tension: 0.3, fill: false }
+          ]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    function dibujarGauge(canvasId, porcentaje) {
+      destruirGrafico(canvasId);
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const pct = Math.min(100, Math.round(porcentaje));
+      let color = '#1A6B47';
+      if (pct >= 100) color = '#C0392B';
+      else if (pct >= 80) color = '#E67E22';
+      chartInstances[canvasId] = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          datasets: [{
+            data: [pct, 100 - pct],
+            backgroundColor: [color, '#E2E6EA'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          rotation: -90,
+          circumference: 180,
+          cutout: '70%',
+          plugins: { tooltip: { enabled: false }, legend: { display: false } }
+        }
+      });
+    }
+
+    function renderPresupuesto() {
+      const cont = document.getElementById('barras-presupuesto');
+      if (!cont) return;
+      const clave = claveMes(añoActual, mesActual);
+      cont.innerHTML = '';
+      let idx = 0;
+      Object.entries(presupuestos).forEach(([cat, limite]) => {
+        const gastos = movimientos.filter(m => m.fecha.startsWith(clave) && m.tipo === 'gasto' && m.categoria === cat).reduce((s,m) => s+m.monto, 0);
+        const pct = limite > 0 ? (gastos / limite) * 100 : 0;
+        const div = document.createElement('div');
+        div.className = 'presupuesto-item';
+        div.innerHTML = `
+          <div style="flex:1">
+            <div class="presupuesto-header">
+              <span class="presupuesto-nombre">${ICONOS[cat]||'📌'} ${cat}</span>
+              <span class="presupuesto-montos">${formatearMonto(gastos)} / ${formatearMonto(limite)}</span>
+            </div>
+            <div class="presupuesto-barra-bg"><div class="presupuesto-barra ${pct>=100?'excedido':pct>=80?'alerta':'ok'}" style="width:${Math.min(pct,100)}%"></div></div>
+            <div class="presupuesto-porcentaje">${Math.round(pct)}% usado</div>
+          </div>`;
+        const canvasId = 'gauge-' + idx;
+        const gaugeDiv = document.createElement('div');
+        gaugeDiv.className = 'gauge-item';
+        gaugeDiv.innerHTML = `<canvas id="${canvasId}" class="gauge-canvas" width="80" height="80"></canvas>`;
+        div.appendChild(gaugeDiv);
+        cont.appendChild(div);
+        idx++;
+      });
+      idx = 0;
+      Object.entries(presupuestos).forEach(([cat, limite]) => {
+        const gastos = movimientos.filter(m => m.fecha.startsWith(clave) && m.tipo === 'gasto' && m.categoria === cat).reduce((s,m) => s+m.monto, 0);
+        const pct = limite > 0 ? (gastos / limite) * 100 : 0;
+        const canvasId = 'gauge-' + idx;
+        setTimeout(() => dibujarGauge(canvasId, pct), 10);
+        idx++;
+      });
+      renderContadorRepuestos();
+      renderControlSalario();
+    }
+
+    function renderContadorRepuestos() {
+      const clave = claveMes(añoActual, mesActual);
+      const compra = movimientos.filter(m => m.fecha.startsWith(clave) && m.tipo === 'gasto' && m.categoria === 'Compra de repuestos').reduce((s,m) => s+m.monto, 0);
+      const venta = movimientos.filter(m => m.fecha.startsWith(clave) && m.tipo === 'ingreso' && m.categoria === 'Venta de repuestos').reduce((s,m) => s+m.monto, 0);
+      const libre = venta - compra;
+      setText('cont-compra', formatearMonto(compra));
+      setText('cont-venta', formatearMonto(venta));
+      setText('cont-libre', formatearMonto(libre));
+      const contLibre = document.getElementById('cont-libre');
+      if (contLibre) {
+        contLibre.className = 'contador-valor';
+        contLibre.classList.add(libre > 0 ? 'ganancia' : libre < 0 ? 'perdida' : 'neutro');
+      }
+    }
+
+    function renderControlSalario() {
+      const clave = claveMes(añoActual, mesActual);
+      const manoObra = movimientos.filter(m => m.fecha.startsWith(clave) && m.tipo === 'ingreso' && m.categoria === 'Mano de obra').reduce((s,m) => s+m.monto, 0);
+      const salarios = movimientos.filter(m => m.fecha.startsWith(clave) && m.tipo === 'ingreso' && m.categoria === 'Salario semanal').reduce((s,m) => s+m.monto, 0);
+      const gastosFam = movimientos.filter(m => m.fecha.startsWith(clave) && m.tipo === 'gasto' && m.ambito === 'familia').reduce((s,m) => s+m.monto, 0);
+      const objetivoMensual = salarioSemanal * 4;
+      const diferencia = objetivoMensual - salarios;
+      const ahorro = salarios - gastosFam;
+      setText('cont-mano-obra', formatearMonto(manoObra));
+      setText('cont-salario-recibido', formatearMonto(salarios));
+      setText('cont-diferencia-salario', formatearMonto(diferencia));
+      setText('cont-gastos-familiares', formatearMonto(gastosFam));
+      setText('cont-ahorro-familiar', formatearMonto(ahorro));
+      const difEl = document.getElementById('cont-diferencia-salario');
+      if (difEl) {
+        difEl.className = 'contador-valor';
+        difEl.classList.add(diferencia > 0 ? 'perdida' : diferencia < 0 ? 'ganancia' : 'neutro');
+      }
+      const ahorroEl = document.getElementById('cont-ahorro-familiar');
+      if (ahorroEl) ahorroEl.style.color = ahorro >= 0 ? '#1A6B47' : '#C0392B';
+    }
+
+    // ─── NUEVO RENDER DE RESUMEN AGRUPADO ───
+    function renderResumen() {
+      const clave = claveMes(añoActual, mesActual);
+      const movs = movimientos.filter(m => m.fecha.startsWith(clave));
+      const ingTal = movs.filter(m => m.tipo === 'ingreso' && m.ambito === 'taller').reduce((s,m) => s+m.monto, 0);
+      const gasTal = movs.filter(m => m.tipo === 'gasto' && m.ambito === 'taller').reduce((s,m) => s+m.monto, 0);
+      const gasFam = movs.filter(m => m.tipo === 'gasto' && m.ambito === 'familia').reduce((s,m) => s+m.monto, 0);
+      const manoObra = movs.filter(m => m.tipo === 'ingreso' && m.categoria === 'Mano de obra').reduce((s,m) => s+m.monto, 0);
+      const ventaRepuestos = movs.filter(m => m.tipo === 'ingreso' && m.categoria === 'Venta de repuestos').reduce((s,m) => s+m.monto, 0);
+      const otrosIngresosTaller = ingTal - manoObra - ventaRepuestos;
+      const salarios = movs.filter(m => m.tipo === 'ingreso' && m.categoria === 'Salario semanal').reduce((s,m) => s+m.monto, 0);
+      const ahorro = salarios - gasFam;
+      const balanceTaller = ingTal - gasTal;
+      const balanceGeneral = balanceTaller + ahorro;
+
+      // Header cards (mano de obra semanal/mensual)
+      setText('saldo-mano-obra', formatearMonto(manoObra));
+      setText('saldo-taller', formatearMonto(balanceTaller));
+      setText('saldo-familia', formatearMonto(ahorro));
+      document.getElementById('saldo-taller').className = 'balance-monto ' + (balanceTaller>=0 ? 'positivo' : 'negativo');
+      document.getElementById('saldo-familia').className = 'balance-monto ' + (ahorro>=0 ? 'positivo' : 'negativo');
+
+      const semana = obtenerSemanaActual();
+      let manoObraSem = 0;
+      semana.forEach(d => {
+        const fechaStr = d.toISOString().slice(0,10);
+        manoObraSem += movimientos.filter(m => m.fecha === fechaStr && m.tipo === 'ingreso' && m.categoria === 'Mano de obra').reduce((s,m) => s+m.monto, 0);
+      });
+      document.getElementById('mano-obra-detalle').innerHTML = `<span>Sem: ${formatearMonto(manoObraSem)}</span><span>Mes: ${formatearMonto(manoObra)}</span>`;
+
+      // Nueva tarjeta Taller
+      const tallerDetalle = document.getElementById('taller-detalle');
+      if (tallerDetalle) {
+        tallerDetalle.innerHTML = `
+          <div class="resumen-grupo">
+            <div class="resumen-fila">
+              <span class="resumen-etiqueta-fila">💰 Mano de obra</span>
+              <span class="resumen-valor-fila verde">+${formatearMonto(manoObra)}</span>
+            </div>
+            <div class="resumen-fila">
+              <span class="resumen-etiqueta-fila">⚙️ Venta repuestos</span>
+              <span class="resumen-valor-fila verde">+${formatearMonto(ventaRepuestos)}</span>
+            </div>
+            ${otrosIngresosTaller > 0 ? `
+            <div class="resumen-fila">
+              <span class="resumen-etiqueta-fila">📦 Otros ingresos</span>
+              <span class="resumen-valor-fila verde">+${formatearMonto(otrosIngresosTaller)}</span>
+            </div>` : ''}
+            <div class="resumen-fila total">
+              <strong>Total Ingresos</strong>
+              <strong class="verde">+${formatearMonto(ingTal)}</strong>
+            </div>
+            <div class="resumen-fila" style="margin-top:6px">
+              <span class="resumen-etiqueta-fila">🧾 Total Gastos</span>
+              <span class="resumen-valor-fila rojo">-${formatearMonto(gasTal)}</span>
+            </div>
+            <div class="resumen-fila total">
+              <strong>Balance Taller</strong>
+              <strong style="color:${balanceTaller>=0?'#1A6B47':'#C0392B'}">${formatearMonto(balanceTaller)}</strong>
+            </div>
+          </div>`;
+      }
+
+      // Nueva tarjeta Familia
+      const familiaDetalle = document.getElementById('familia-detalle');
+      if (familiaDetalle) {
+        familiaDetalle.innerHTML = `
+          <div class="resumen-grupo">
+            <div class="resumen-fila">
+              <span class="resumen-etiqueta-fila">💵 Salarios recibidos</span>
+              <span class="resumen-valor-fila verde">+${formatearMonto(salarios)}</span>
+            </div>
+            <div class="resumen-fila">
+              <span class="resumen-etiqueta-fila">🛒 Gastos familiares</span>
+              <span class="resumen-valor-fila rojo">-${formatearMonto(gasFam)}</span>
+            </div>
+            <div class="resumen-fila total">
+              <strong>Ahorro Familiar</strong>
+              <strong class="azul" style="color:#1E3A5F">${formatearMonto(ahorro)}</strong>
+            </div>
+          </div>`;
+      }
+
+      // Balance general
+      const balanceGeneralDetalle = document.getElementById('balance-general-detalle');
+      if (balanceGeneralDetalle) {
+        balanceGeneralDetalle.innerHTML = `
+          <div class="resumen-grupo">
+            <div class="resumen-fila">
+              <span>🏭 Balance Taller</span>
+              <span style="color:${balanceTaller>=0?'#1A6B47':'#C0392B'}">${formatearMonto(balanceTaller)}</span>
+            </div>
+            <div class="resumen-fila">
+              <span>👪 Ahorro Familiar</span>
+              <span style="color:${ahorro>=0?'#1A6B47':'#C0392B'}">${formatearMonto(ahorro)}</span>
+            </div>
+            <div class="resumen-fila total" style="font-size:18px">
+              <strong>Resultado Neto del Mes</strong>
+              <strong style="color:${balanceGeneral>=0?'#1A6B47':'#C0392B'}">${formatearMonto(balanceGeneral)}</strong>
+            </div>
+            <p style="font-size:11px;color:#6C757D;margin-top:6px">💰 Este es el dinero que queda disponible sumando el beneficio del taller y el ahorro familiar.</p>
+          </div>`;
+      }
+
+      // Distribución de gastos (texto)
+      const gastos = movs.filter(m => m.tipo === 'gasto');
+      const porCat = {};
+      gastos.forEach(m => porCat[m.categoria] = (porCat[m.categoria]||0) + m.monto);
+      const dist = document.getElementById('distribucion-gastos');
+      if (dist) {
+        let h = '';
+        Object.entries(porCat).forEach(([cat, tot]) => h += `<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>${ICONOS[cat]||'📌'} ${cat}</span><strong>${formatearMonto(tot)}</strong></div>`);
+        dist.innerHTML = h || '<p style="color:#6C757D;text-align:center">Sin gastos</p>';
+      }
+
+      // Alertas
+      const alertas = document.getElementById('alertas-container');
+      if (alertas) {
+        let html = '';
+        if (balanceTaller < 0) html += '<div class="alerta-card peligro"><div class="alerta-icono">⚠️</div><div><div class="alerta-titulo">Taller en rojo</div><div class="alerta-texto">Gastos superan ingresos.</div></div></div>';
+        if (ahorro < 0) html += '<div class="alerta-card peligro"><div class="alerta-icono">⚠️</div><div><div class="alerta-titulo">Ahorro familiar negativo</div><div class="alerta-texto">Los gastos superan los salarios.</div></div></div>';
+        if (salarioSemanal > 0 && salarios < salarioSemanal * 4) html += '<div class="alerta-card atencion"><div class="alerta-icono">📉</div><div><div class="alerta-titulo">Salarios incompletos</div><div class="alerta-texto">No se ha alcanzado el objetivo mensual.</div></div></div>';
+        if (balanceTaller >= 0 && ahorro >= 0 && (salarioSemanal === 0 || salarios >= salarioSemanal * 4)) html += '<div class="alerta-card ok"><div class="alerta-icono">✅</div><div><div class="alerta-titulo">Todo en orden</div><div class="alerta-texto">Balances positivos.</div></div></div>';
+        alertas.innerHTML = html || '<div class="alerta-card ok"><div class="alerta-icono">✅</div><div><div class="alerta-titulo">Sin datos</div></div></div>';
+      }
+
+      // Tabla semanal y gráficos
+      renderTablaSemanal();
+      graficoBarrasSemanal();
+      graficoDonaGastos();
+      graficoLineasEvolucion();
+    }
+
+    function renderTodo() {
+      if (!datosCargados) return;
+      renderMovimientos();
+      renderPresupuesto();
+      renderResumen();
+    }
+
+    async function guardarPresupuestos() {
+      Object.keys(presupuestos).forEach(cat => {
+        const inp = document.getElementById('pres-' + cat.replace(/[^a-zA-Z0-9]/g,'_'));
+        if (inp) presupuestos[cat] = parseFloat(inp.value) || 0;
+      });
+      await guardarDatos();
+      renderPresupuesto();
+      editorPresupuestoVisible = false;
+      document.getElementById('editor-presupuesto').style.display = 'none';
+    }
+
+    function toggleEditorPresupuesto() {
+      editorPresupuestoVisible = !editorPresupuestoVisible;
+      document.getElementById('editor-presupuesto').style.display = editorPresupuestoVisible ? 'block' : 'none';
+      if (editorPresupuestoVisible) {
+        const cont = document.getElementById('inputs-presupuesto');
+        cont.innerHTML = '';
+        Object.entries(presupuestos).forEach(([cat, val]) => {
+          const div = document.createElement('div');
+          div.className = 'pres-campo';
+          div.innerHTML = `<label>${ICONOS[cat]||'📌'} ${cat}</label><input type="number" id="pres-${cat.replace(/[^a-zA-Z0-9]/g,'_')}" value="${val}">`;
+          cont.appendChild(div);
+        });
+      }
+    }
+
+    async function guardarSalarioSemanal() {
+      const input = document.getElementById('salario-semananal');
+      salarioSemanal = parseFloat(input.value) || 0;
+      await guardarDatos();
+      renderControlSalario();
+      renderResumen();
+    }
+
+    // Event listeners
+    document.getElementById('fab-agregar').addEventListener('click', abrirModal);
+    document.getElementById('modal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) cerrarModal(); });
+    document.getElementById('btn-cancelar-modal').addEventListener('click', cerrarModal);
+    document.getElementById('btn-guardar-mov').addEventListener('click', guardarMovimiento);
+    document.querySelectorAll('#tipo-selector .tipo-btn').forEach(b => b.addEventListener('click', () => selTipo(b.dataset.tipo)));
+    document.querySelectorAll('#ambito-selector .ambito-btn').forEach(b => b.addEventListener('click', () => selAmbito(b.dataset.ambito)));
+    document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => cambiarTab(t.dataset.tab)));
+    document.querySelectorAll('.filtro-btn').forEach(b => b.addEventListener('click', () => setFiltro(b.dataset.filtro, b)));
+    document.getElementById('btn-mes-ant').addEventListener('click', () => cambiarMes(-1));
+    document.getElementById('btn-mes-sig').addEventListener('click', () => cambiarMes(1));
+    document.getElementById('btn-mes-ant2').addEventListener('click', () => cambiarMes(-1));
+    document.getElementById('btn-mes-sig2').addEventListener('click', () => cambiarMes(1));
+    document.getElementById('btn-editar-pres').addEventListener('click', toggleEditorPresupuesto);
+    document.getElementById('btn-guardar-pres').addEventListener('click', guardarPresupuestos);
+    document.getElementById('btn-guardar-salario').addEventListener('click', guardarSalarioSemanal);
+    document.getElementById('btn-pagar-salario').addEventListener('click', pagarSalario);
+    document.getElementById('input-fecha').value = new Date().toISOString().slice(0,10);
+
+    inicializarDatos();
+  }
+})();
+</script>
+</body>
+</html>
